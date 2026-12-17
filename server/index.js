@@ -4,6 +4,7 @@ const express = require("express");
 const session = require("express-session");
 const { MongoStore } = require("connect-mongo");
 const mongoose = require("mongoose");
+const path = require("node:path");
 const { createHash, randomBytes } = require("node:crypto");
 
 const Trip = require("./models/Trip");
@@ -23,11 +24,16 @@ const budgetRoutes = require("./routes/budget");
 const app = express();
 const tripRoutes = express.Router();
 
-const port = 5000;
+const isProduction = process.env.NODE_ENV === "production";
+const port = Number(process.env.PORT || 5000);
 const databaseName = "yatra360";
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
 const inviteLifetime = 24 * 60 * 60 * 1000;
 const tripFields = "name destinations members ownerId startDate endDate";
+
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
 
 app.use(express.json());
 
@@ -331,13 +337,13 @@ tripRoutes.use("/:tripId/itinerary", itineraryRoutes);
 
 async function startServer() {
   if (!process.env.MONGODB_URI) {
-    throw new Error("Add MONGODB_URI to server/.env");
+    throw new Error("Set the MONGODB_URI environment variable.");
   }
 
   const secret = process.env.SESSION_SECRET;
 
   if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
-    throw new Error("Add a generated SESSION_SECRET to server/.env");
+    throw new Error("Set SESSION_SECRET to a generated value of at least 32 bytes.");
   }
 
   await mongoose.connect(process.env.MONGODB_URI, {
@@ -367,7 +373,7 @@ async function startServer() {
     cookie: {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isProduction,
       maxAge: sessionLifetime,
     },
   });
@@ -375,8 +381,18 @@ async function startServer() {
   app.use("/api/auth", sessionMiddleware, authRoutes);
   app.use("/api/trips", sessionMiddleware, tripRoutes);
 
-  app.listen(port, () => {
-    console.log(`Yatra360 API is running on http://localhost:${port}`);
+  if (isProduction) {
+    const clientDist = path.resolve(__dirname, "../client/dist");
+
+    app.use(express.static(clientDist));
+
+    app.get(/^\/(?!api(?:\/|$)|assets(?:\/|$)).*/i, (_req, res) => {
+      res.sendFile(path.join(clientDist, "index.html"));
+    });
+  }
+
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Yatra360 is listening on port ${port}`);
   });
 }
 
