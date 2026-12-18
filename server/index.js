@@ -391,8 +391,8 @@ async function startServer() {
     });
   }
 
-  app.listen(port, "0.0.0.0", () => {
-    console.log(`Yatra360 is listening on port ${port}`);
+  app.listen(Number(process.env.PORT || 10000), "0.0.0.0", () => {
+  console.log(`Yatra360 is listening on port ${process.env.PORT || 10000}`);
   });
 }
 
