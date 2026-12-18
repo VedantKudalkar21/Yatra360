@@ -213,7 +213,7 @@ function TripDatesDrawer({ dates, onSave }) {
   );
 }
 
-export default function TripDatesCard({ trip }) {
+export default function TripDatesCard({ trip, onDatesSaved }) {
   const [dates, setDates] = useState(() => ({
     startDate: trip.startDate ?? null,
     endDate: trip.endDate ?? null,
@@ -286,6 +286,7 @@ export default function TripDatesCard({ trip }) {
 
     localRevision.current += 1;
     setDates(saved);
+    onDatesSaved?.(saved);
     setError("");
   }
 

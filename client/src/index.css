@@ -6,27 +6,27 @@
 
 :root {
   color-scheme: light;
-  --background: #F8FAFC;
-  --foreground: #0F172A;
+  --background: #FAF8F5;
+  --foreground: #1F1D1A;
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #1F1D1A;
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #0F766E;
+  --popover-foreground: #1F1D1A;
+  --primary: #C2593F;
   --primary-foreground: #FFFFFF;
-  --secondary: #115E59;
+  --secondary: #2D4A3E;
   --secondary-foreground: #FFFFFF;
-  --muted: #F1F5F9;
-  --muted-foreground: #475569;
-  --accent: #ECFDF5;
-  --accent-foreground: #115E59;
-  --border: #E2E8F0;
-  --input: #CBD5E1;
-  --ring: #0F766E;
-  --warning: #F59E0B;
-  --warning-text: #92400E;
-  --success: #22C55E;
-  --credit: #166534;
+  --muted: #F3EFE9;
+  --muted-foreground: #6E685F;
+  --accent: #E9EFEA;
+  --accent-foreground: #2D4A3E;
+  --border: #EAE5DD;
+  --input: #E0D9D0;
+  --ring: #A54630;
+  --warning: #C98A2E;
+  --warning-text: #80530D;
+  --success: #2E6F52;
+  --credit: #2E6F52;
   --debit: #B84A39;
   --destructive: var(--debit);
   --radius: 0.75rem;
@@ -34,26 +34,26 @@
 
 .dark {
   color-scheme: dark;
-  --background: #0F172A;
-  --foreground: #F1F5F9;
-  --card: #162235;
-  --card-foreground: #F1F5F9;
-  --popover: #162235;
-  --popover-foreground: #F1F5F9;
-  --primary: #5EEAD4;
-  --primary-foreground: #042F2E;
-  --secondary: #99F6E4;
-  --secondary-foreground: #042F2E;
-  --muted: #1E293B;
-  --muted-foreground: #CBD5E1;
-  --accent: #183639;
-  --accent-foreground: #99F6E4;
-  --border: #334155;
-  --input: #475569;
-  --ring: #5EEAD4;
-  --warning-text: #FCD34D;
-  --credit: #86EFAC;
-  --debit: #FDA4AF;
+  --background: #211D19;
+  --foreground: #FAF4EA;
+  --card: #2A241F;
+  --card-foreground: #FAF4EA;
+  --popover: #2A241F;
+  --popover-foreground: #FAF4EA;
+  --primary: #F09D83;
+  --primary-foreground: #291B15;
+  --secondary: #A9C6AE;
+  --secondary-foreground: #18281E;
+  --muted: #352E27;
+  --muted-foreground: #C6BAAA;
+  --accent: #303B32;
+  --accent-foreground: #BAD3BE;
+  --border: #493F36;
+  --input: #584C41;
+  --ring: #F09D83;
+  --warning-text: #F6C671;
+  --credit: #A3D3AD;
+  --debit: #F4A598;
 }
 
 @theme inline {

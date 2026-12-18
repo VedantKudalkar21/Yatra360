@@ -29,7 +29,12 @@ function loadItems(storageKey) {
   return starterItems;
 }
 
-export default function TripPackingChecklist({ tripId }) {
+export function getPackingSummary(tripId) {
+  const items = loadItems(`yatra360:packing:${tripId}`);
+  return { packed: items.filter((item) => item.packed).length, total: items.length };
+}
+
+export default function TripPackingChecklist({ tripId, initiallyOpen = false }) {
   const storageKey = `yatra360:packing:${tripId}`;
   const [items, setItems] = useState(() => loadItems(storageKey));
   const [draft, setDraft] = useState("");
@@ -74,7 +79,7 @@ export default function TripPackingChecklist({ tripId }) {
   }
 
   return (
-    <details className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <details open={initiallyOpen || undefined} className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <summary className="cursor-pointer font-semibold">
         Packing checklist
         <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">

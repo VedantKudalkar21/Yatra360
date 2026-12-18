@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  ArrowUpRight,
   CalendarDays,
+  CheckCheck,
   ChevronRight,
   Compass,
   LayoutGrid,
@@ -20,7 +20,12 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import CreateTripForm from "@/components/CreateTripForm";
-import TripCover from "@/components/TripCover";
+import TripCover, { TripPhotoGallery } from "@/components/TripCover";
+import TodayItinerary from "@/components/TodayItinerary";
+import TripDatesCard from "@/components/TripDatesCard";
+import TripBudgetCard from "@/components/TripBudgetCard";
+import TripNotes from "@/components/TripNotes";
+import TripPackingChecklist, { getPackingSummary } from "@/components/TripPackingChecklist";
 import TripExpenses from "@/components/TripExpenses";
 import TripItinerary from "@/components/TripItinerary";
 import TripMap from "@/components/TripMap";
@@ -32,11 +37,11 @@ import { formatPaise } from "@/lib/expenseBalances.mjs";
 const ease = [0.22, 1, 0.36, 1];
 
 const views = [
-  { id: "trips", label: "Trips", icon: LayoutGrid },
-  { id: "travelers", label: "Travelers", icon: Users },
-  { id: "expenses", label: "Expenses", icon: Wallet },
+  { id: "trips", label: "Overview", icon: LayoutGrid },
   { id: "itinerary", label: "Itinerary", icon: CalendarDays },
-  { id: "map", label: "Map", icon: Map },
+  { id: "expenses", label: "Expenses", icon: Wallet },
+  { id: "map", label: "Tracking", icon: Map },
+  { id: "checklist", label: "Checklist", icon: CheckCheck },
 ];
 
 async function getList(url, signal) {
@@ -52,10 +57,10 @@ async function getList(url, signal) {
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-primary/35 text-primary">
         <Compass className="size-5" aria-hidden="true" />
       </span>
-      <span className="text-lg font-bold tracking-tight sm:text-xl">Yatra360</span>
+      <span className="font-editorial text-3xl leading-none text-secondary">Yatra<span className="text-primary">360</span></span>
     </div>
   );
 }
@@ -67,10 +72,10 @@ function Navigation({ activeView, onNavigate, mobile = false }) {
     <nav
       aria-label="Trip workspace"
       className={mobile
-        ? "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
-        : ""}
+        ? "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] xl:hidden"
+        : "hidden xl:block"}
     >
-      <div className={mobile ? "mx-auto grid max-w-lg grid-cols-5 gap-1 p-2" : "grid gap-1.5"}>
+      <div className={mobile ? "mx-auto grid max-w-lg grid-cols-5 gap-1 p-2" : "flex flex-wrap items-center gap-1"}>
         {views.map(({ id, label, icon: Icon }) => {
           const active = activeView === id;
 
@@ -91,7 +96,7 @@ function Navigation({ activeView, onNavigate, mobile = false }) {
                   aria-hidden="true"
                   layoutId={reduceMotion ? undefined : mobile ? "mobile-nav" : "desktop-nav"}
                   transition={{ layout: { duration: 0.24, ease } }}
-                  className="absolute inset-0 -z-10 rounded-xl border border-primary/15 bg-primary/10"
+                  className="absolute inset-0 -z-10 rounded-xl bg-primary/10"
                 />
               )}
               <Icon className="size-[18px] shrink-0" aria-hidden="true" />
@@ -118,7 +123,7 @@ function TripList({ trips, selectedId, onSelect, error }) {
       )}
 
       {trips?.length > 0 && (
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {trips.map((trip) => {
             const active = trip._id === selectedId;
 
@@ -157,7 +162,7 @@ function TripList({ trips, selectedId, onSelect, error }) {
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone, onClick }) {
+function StatCard({ label, value, detail, icon: Icon, tone, onClick }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -168,23 +173,27 @@ function StatCard({ label, value, icon: Icon, tone, onClick }) {
       transition={{ duration: 0.18, ease }}
       className="min-w-0 cursor-pointer rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-5"
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
+      <span className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
           <Icon className="size-4" aria-hidden="true" />
         </span>
-        <ArrowUpRight className="hidden size-4 text-muted-foreground sm:block" aria-hidden="true" />
+        {label}
       </span>
-      <span className="mt-3 block text-xs font-semibold text-muted-foreground sm:text-sm">{label}</span>
-      <span className="mt-1 block [overflow-wrap:anywhere] text-sm font-bold tabular-nums tracking-tight min-[375px]:text-base sm:text-2xl">
+      <span className="mt-2 block font-editorial text-3xl leading-none tabular-nums [overflow-wrap:anywhere] sm:text-4xl">
         {value}
       </span>
+      <span className="mt-1.5 block text-xs text-muted-foreground">{detail}</span>
     </motion.button>
   );
 }
 
-function TripOverview({ trip, onNavigate }) {
+function TripOverview({ trip, onNavigate, onTripUpdated }) {
   const [summary, setSummary] = useState(null);
+  const [today, setToday] = useState(null);
   const tripId = trip._id;
+  const datesUrl = `/api/trips/${tripId}/dates`;
+  const members = trip.members ?? [];
+  const packing = getPackingSummary(tripId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -199,9 +208,7 @@ function TripOverview({ trip, onNavigate }) {
       if (controller.signal.aborted) return;
 
       setSummary({
-        totalPaise: expenses.status === "fulfilled"
-          ? expenses.value.reduce((sum, entry) => sum + BigInt(entry.amountPaise), 0n)
-          : null,
+        expenses: expenses.status === "fulfilled" ? expenses.value : null,
         stops: itinerary.status === "fulfilled" ? itinerary.value : null,
       });
     }
@@ -211,77 +218,123 @@ function TripOverview({ trip, onNavigate }) {
   }, [tripId]);
 
   const stops = summary?.stops;
+  const expenses = summary?.expenses;
+  const totalPaise = expenses?.reduce((sum, entry) => sum + BigInt(entry.amountPaise), 0n);
   const visited = stops?.filter((stop) => stop.status === "visited").length;
-  const nextStop = stops?.find((stop) => stop.status === "planned");
+  const recentExpenses = expenses?.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 3);
+
+  function openToday() {
+    onNavigate("itinerary");
+  }
 
   return (
-    <div className="grid gap-4 sm:gap-5">
+    <div className="grid gap-5 sm:gap-6">
       <TripCover trip={trip} />
 
-      {trip.accessRole === "owner" && (
-        <div className="flex justify-end">
-          <InviteTripDrawer trip={trip} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-editorial text-4xl">Trip overview</h2>
+        {trip.accessRole === "owner" && <InviteTripDrawer trip={trip} />}
+      </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Travelers"
-          value={trip.members?.length ?? 0}
-          icon={Users}
-          tone="bg-primary/10 text-primary"
-          onClick={() => onNavigate("travelers")}
-        />
-        <StatCard
-          label="Total spent"
-          value={summary === null ? "…" : summary.totalPaise === null ? "—" : formatPaise(summary.totalPaise)}
+          label="Total expenses"
+          value={summary === null ? "…" : totalPaise === undefined ? "—" : formatPaise(totalPaise)}
+          detail={expenses ? `${expenses.length} recorded` : "Shared spending"}
           icon={Wallet}
-          tone="bg-warning/15 text-warning-text"
+          tone="bg-primary/10 text-primary"
           onClick={() => onNavigate("expenses")}
         />
         <StatCard
-          label="Stops visited"
-          value={summary === null ? "…" : stops ? `${visited}/${stops.length}` : "—"}
+          label="Travelers"
+          value={members.length}
+          detail="View trip members"
+          icon={Users}
+          tone="bg-accent text-secondary"
+          onClick={() => onNavigate("travelers")}
+        />
+        <StatCard
+          label="Itinerary stops"
+          value={summary === null ? "…" : stops ? stops.length : "—"}
+          detail={stops ? `${visited} visited` : "View itinerary"}
           icon={CalendarDays}
-          tone="bg-success/15 text-credit"
-          onClick={() => onNavigate("itinerary")}
+          tone="bg-warning/15 text-warning-text"
+          onClick={openToday}
+        />
+        <StatCard
+          label="Checklist"
+          value={`${packing.packed} / ${packing.total}`}
+          detail="Items packed"
+          icon={CheckCheck}
+          tone="bg-success/10 text-credit"
+          onClick={() => onNavigate("checklist")}
         />
       </div>
 
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-            <MapPin className="size-[18px]" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold">Next planned stop</h2>
-            {nextStop ? (
-              <>
-                <p className="mt-1 break-words">{nextStop.title}</p>
-                <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                  Day {nextStop.dayNumber} · {nextStop.startTime}
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {summary === null
-                  ? "Loading itinerary…"
-                  : stops === null ? "Itinerary unavailable." : "No upcoming stops."}
+      <div className="grid items-start gap-4 md:grid-cols-[1.1fr_1fr]">
+        <div className="grid min-w-0 gap-3">
+          {stops && (
+            <div className="empty:hidden">
+              <TodayItinerary
+                datesUrl={datesUrl}
+                stops={stops}
+                activeDay={today?.dayNumber}
+                onTodayDayChange={setToday}
+              />
+            </div>
+          )}
+
+          {(!stops || !today?.dayNumber) && (
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <h2 className="font-editorial text-3xl">Today’s itinerary</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {summary === null ? "Loading itinerary…" : stops === null ? "Itinerary unavailable." : !today ? "Loading trip dates…" : "No trip day scheduled for today."}
               </p>
-            )}
-          </div>
+            </section>
+          )}
+
+          <Button type="button" variant="outline" onClick={openToday} className="justify-self-start">
+            Full itinerary
+          </Button>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => onNavigate("itinerary")}
-          className="h-11 text-secondary shadow-none"
-        >
-          Open itinerary
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </Button>
-      </section>
+        <section className="rounded-2xl border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
+            <h2 className="font-editorial text-3xl">Recent expenses</h2>
+            <Button type="button" variant="ghost" onClick={() => onNavigate("expenses")} className="text-primary">
+              View all
+            </Button>
+          </div>
+
+          {recentExpenses?.length ? (
+            <ul className="divide-y divide-border px-4 sm:px-5">
+              {recentExpenses.map((entry) => (
+                <li key={entry._id} className="flex items-start justify-between gap-3 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold">{entry.description}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Paid by {members.find((member) => member._id === entry.paidBy)?.name ?? "Unknown traveler"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-bold tabular-nums">{formatPaise(entry.amountPaise)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="p-4 text-sm text-muted-foreground sm:px-5">
+              {summary === null ? "Loading expenses…" : expenses === null ? "Expenses unavailable." : "No expenses recorded yet."}
+            </p>
+          )}
+        </section>
+      </div>
+
+      <TripPhotoGallery destinations={trip.destinations ?? []} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <TripDatesCard trip={trip} onDatesSaved={(dates) => onTripUpdated({ _id: tripId, ...dates })} />
+        <TripBudgetCard trip={trip} />
+      </div>
+      <TripNotes tripId={tripId} />
     </div>
   );
 }
@@ -386,10 +439,10 @@ export default function App() {
       const saved = localStorage.getItem("yatra360-theme");
       if (saved === "dark" || saved === "light") return saved === "dark";
     } catch {
-      // Use the system theme when browser storage is unavailable.
+      // Use the light journal palette when browser storage is unavailable.
     }
 
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return false;
   });
 
   useEffect(() => {
@@ -410,10 +463,7 @@ export default function App() {
         if (controller.signal.aborted) return;
 
         setTrips(data);
-        const jaipurTrip = data.find((trip) =>
-          trip.destinations.some((city) => city.trim().toLowerCase() === "jaipur")
-        );
-        setSelectedId(jaipurTrip?._id ?? data[0]?._id ?? null);
+        setSelectedId(data[0]?._id ?? null);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -452,41 +502,17 @@ export default function App() {
 
   function handleTripUpdated(updatedTrip) {
     setTrips((current) =>
-      current.map((trip) => (trip._id === updatedTrip._id ? updatedTrip : trip))
+      current.map((trip) => (trip._id === updatedTrip._id ? { ...trip, ...updatedTrip } : trip))
     );
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex">
-        <Brand />
-        {selectedTrip && <Navigation activeView={view} onNavigate={openView} />}
-        <div className="border-t border-border pt-5">
-          <TripList trips={trips} selectedId={selectedId} onSelect={selectTrip} error={error} />
-        </div>
-      </aside>
-
+    <div className="min-h-dvh">
       <div className="min-w-0">
         <header className="sticky top-0 z-20 border-b border-border bg-card">
           <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
-            <div className="lg:hidden"><Brand /></div>
-
-            <div className="hidden min-w-0 items-center gap-2 text-sm lg:flex">
-              <button
-                type="button"
-                onClick={() => openView("trips")}
-                className="min-h-11 shrink-0 cursor-pointer font-semibold text-muted-foreground hover:text-primary"
-              >
-                My trips
-              </button>
-              {selectedTrip && (
-                <>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="truncate font-bold">{selectedTrip.name}</span>
-                </>
-              )}
-            </div>
-
+            <Brand />
+            {selectedTrip && <Navigation activeView={view} onNavigate={openView} />}
             <div className="flex shrink-0 items-center gap-2">
               <Button
                 type="button"
@@ -521,7 +547,7 @@ export default function App() {
 
         <main
           data-trip-view={view}
-          className="mx-auto grid max-w-6xl gap-5 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:pb-8"
+          className="mx-auto grid max-w-6xl gap-5 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 xl:pb-8"
         >
           {selectedTrip?.accessRole === "viewer" && !showCreate && (
             <p className="justify-self-start rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-secondary">
@@ -534,7 +560,7 @@ export default function App() {
           )}
 
           {view === "trips" && !showCreate && selectedTrip && (
-            <TripOverview key={selectedTrip._id} trip={selectedTrip} onNavigate={openView} />
+            <TripOverview key={selectedTrip._id} trip={selectedTrip} onNavigate={openView} onTripUpdated={handleTripUpdated} />
           )}
 
           {view === "trips" && !selectedTrip && !showCreate && (
@@ -553,7 +579,7 @@ export default function App() {
           )}
 
           {view === "trips" && selectedTrip && (
-            <div className="rounded-2xl border border-border bg-card p-4 lg:hidden">
+            <div className="rounded-2xl border border-border bg-card p-4">
               <TripList trips={trips} selectedId={selectedId} onSelect={selectTrip} error={error} />
             </div>
           )}
@@ -572,6 +598,13 @@ export default function App() {
 
           {view === "map" && selectedTrip && (
             <TripMap key={selectedTrip._id} trip={selectedTrip} />
+          )}
+
+          {view === "checklist" && selectedTrip && (
+            <section className="grid gap-4">
+              <h1 className="font-editorial text-4xl">Trip checklist</h1>
+              <TripPackingChecklist key={selectedTrip._id} tripId={selectedTrip._id} initiallyOpen />
+            </section>
           )}
         </main>
       </div>
