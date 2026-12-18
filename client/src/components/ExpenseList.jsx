@@ -1,10 +1,90 @@
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader,
+  DrawerTitle, DrawerTrigger,
+} from "@/components/ui/drawer";
 import { formatPaise } from "@/lib/expenseBalances.mjs";
 
-export default function ExpenseList({ expenses, members, categories }) {
+function DeleteExpenseButton({ expense, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function confirmDelete() {
+    if (pending) return;
+
+    setPending(true);
+    setError("");
+
+    try {
+      await onDelete(expense);
+      setOpen(false);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Drawer
+      open={open}
+      dismissible={!pending}
+      onOpenChange={(next) => {
+        if (pending) return;
+        setOpen(next);
+        setError("");
+      }}
+    >
+      <DrawerTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 text-debit"
+          aria-label={`Delete expense: ${expense.description}`}
+          title="Delete expense"
+        >
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </DrawerTrigger>
+      <DrawerContent className="mx-auto w-full max-w-md overflow-y-auto">
+        <DrawerHeader className="text-left">
+          <DrawerTitle className="text-3xl">Delete this expense?</DrawerTitle>
+          <DrawerDescription className="break-words">
+            Remove {expense.description} ({formatPaise(expense.amountPaise)}) from the
+            trip ledger. The trip total and split balances will update.
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {error && <p role="alert" className="mb-3 text-sm text-debit">{error}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <DrawerClose asChild>
+              <Button type="button" variant="outline" className="h-11" disabled={pending}>
+                Cancel
+              </Button>
+            </DrawerClose>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11"
+              disabled={pending}
+              onClick={confirmDelete}
+            >
+              {pending ? "Deleting…" : "Delete expense"}
+            </Button>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+export default function ExpenseList({ expenses, members, categories, onDelete }) {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const reduceMotion = useReducedMotion();
@@ -106,7 +186,10 @@ export default function ExpenseList({ expenses, members, categories }) {
                     </p>
                   </div>
 
-                  <p className="font-bold tabular-nums">{formatPaise(expense.amountPaise)}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold tabular-nums">{formatPaise(expense.amountPaise)}</p>
+                    {onDelete && <DeleteExpenseButton expense={expense} onDelete={onDelete} />}
+                  </div>
                 </div>
 
                 <details className="mt-3 border-t border-border pt-3 text-sm">

@@ -114,11 +114,31 @@ router.get("/", async (req, res) => {
       return res.status(404).json({ message: "Trip not found." });
     }
 
-    const expenses = await Expense.find({ tripId }).sort({ createdAt: -1 });
+    const expenses = await Expense.find({ tripId, deletedAt: null }).sort({ createdAt: -1 });
     return res.json(expenses);
   } catch (error) {
     console.error("Could not load expenses:", error.message);
     return res.status(500).json({ message: "Could not load expenses." });
+  }
+});
+
+router.delete("/:expenseId", async (req, res) => {
+  const { tripId, expenseId } = req.params;
+
+  if (!mongoose.isObjectIdOrHexString(expenseId)) {
+    return res.status(400).json({ message: "Invalid expense ID." });
+  }
+
+  try {
+    await Expense.updateOne(
+      { _id: expenseId, tripId, deletedAt: null },
+      { $set: { deletedAt: new Date() } }
+    );
+
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Could not delete expense:", error.message);
+    return res.status(500).json({ message: "Could not delete the expense." });
   }
 });
 
@@ -222,7 +242,13 @@ router.post("/", async (req, res) => {
     } catch (error) {
       if (error.code !== 11000) throw error;
 
-      const original = await Expense.findOne({ tripId, requestId });
+      const original = await Expense.findOne({ tripId, requestId }).select("+deletedAt");
+
+      if (original?.deletedAt) {
+        return res.status(409).json({
+          message: "This expense was deleted. Start a new expense to record a replacement.",
+        });
+      }
 
       const sameExpense =
         original &&
@@ -240,7 +266,9 @@ router.post("/", async (req, res) => {
         );
 
       if (sameExpense) {
-        return res.status(200).json(original);
+        const expense = original.toObject();
+        delete expense.deletedAt;
+        return res.status(200).json(expense);
       }
 
       return res.status(409).json({

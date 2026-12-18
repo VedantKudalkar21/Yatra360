@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const refreshInterval = 5000;
 
@@ -39,6 +39,7 @@ function mergeRecords(current, incoming) {
 export function useTripLedger(tripId) {
   const [ledger, setLedger] = useState(null);
   const [error, setError] = useState("");
+  const revision = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +48,8 @@ export function useTripLedger(tripId) {
     let retry = true;
 
     async function refresh() {
+      const revisionAtStart = revision.current;
+
       try {
         const signal = AbortSignal.any([
           controller.signal,
@@ -60,18 +63,13 @@ export function useTripLedger(tripId) {
 
         if (controller.signal.aborted) return;
 
-        setLedger((current) => {
-          // These records are append-only in the current API. Merging by ID
-          // preserves local saves that finished while the refresh was running.
-          const expenses = mergeRecords(current?.expenses ?? [], incomingExpenses);
-          const payments = mergeRecords(current?.payments ?? [], incomingPayments);
-
-          if (current && current.expenses === expenses && current.payments === payments) {
-            return current;
-          }
-
-          return { expenses, payments };
-        });
+        // A read started before a local save or deletion may describe the old ledger.
+        if (revisionAtStart === revision.current) {
+          setLedger((current) => ({
+            expenses: incomingExpenses,
+            payments: mergeRecords(current?.payments ?? [], incomingPayments),
+          }));
+        }
 
         setError("");
       } catch (error) {
@@ -100,6 +98,7 @@ export function useTripLedger(tripId) {
   }, [tripId]);
 
   function addRecord(type, record) {
+    revision.current += 1;
     setLedger((current) => {
       if (!current) return current;
 
@@ -110,10 +109,33 @@ export function useTripLedger(tripId) {
     });
   }
 
+  async function deleteExpense(expenseId) {
+    const response = await fetch(
+      `/api/trips/${encodeURIComponent(tripId)}/expenses/${encodeURIComponent(expenseId)}`,
+      {
+        method: "DELETE",
+        credentials: "same-origin",
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(result?.message ?? "Could not delete the expense.");
+    }
+
+    revision.current += 1;
+    setLedger((current) => current && {
+      ...current,
+      expenses: current.expenses.filter((expense) => expense._id !== expenseId),
+    });
+  }
+
   return {
     ledger,
     error,
     addExpense: (expense) => addRecord("expenses", expense),
     addPayment: (payment) => addRecord("payments", payment),
+    deleteExpense,
   };
 }

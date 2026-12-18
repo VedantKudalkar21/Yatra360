@@ -1,3 +1,4 @@
+import { useState } from "react";
 import AddExpenseDrawer from "@/components/AddExpenseDrawer";
 import TripBalances from "@/components/TripBalances";
 import { formatPaise } from "@/lib/expenseBalances.mjs";
@@ -232,12 +233,19 @@ export default function TripExpenses({ trip }) {
   const members = trip.members ?? [];
   const canEdit = trip.accessRole === "owner";
 
-  const { ledger, error, addExpense, addPayment } = useTripLedger(tripId);
+  const { ledger, error, addExpense, addPayment, deleteExpense } = useTripLedger(tripId);
+  const [notice, setNotice] = useState("");
   const expenses = ledger?.expenses ?? [];
   const nameById = new Map(members.map((member) => [member._id, member.name]));
 
   const { totalPaise, categoryTotals, days, travelerTotals, largest } =
     summarizeExpenses(expenses, members);
+
+  async function handleDeleteExpense(expense) {
+    setNotice("");
+    await deleteExpense(expense._id);
+    setNotice(`${expense.description} was deleted.`);
+  }
 
   return (
     <section aria-labelledby="expenses-heading" className="grid gap-4">
@@ -276,6 +284,7 @@ export default function TripExpenses({ trip }) {
           </div>
         </div>
 
+        {notice && <p role="status" className="mt-3 text-sm text-muted-foreground">{notice}</p>}
         {error && <p role="status" className="mt-3 text-sm text-debit">{error}</p>}
         {!error && !ledger && <p role="status" className="mt-3">Loading expenses…</p>}
 
@@ -300,23 +309,28 @@ export default function TripExpenses({ trip }) {
             expenses={expenses}
             members={members}
           />
-
-          <TripBalances
-            tripId={tripId}
-            members={members}
-            expenses={expenses}
-            payments={ledger.payments}
-            canEdit={canEdit}
-            onPaymentSaved={addPayment}
-          />
-
-          <ExpenseList
-            key={tripId}
-            expenses={expenses}
-            members={members}
-            categories={categories}
-          />
         </>
+      )}
+
+      {ledger && (expenses.length > 0 || ledger.payments.length > 0) && (
+        <TripBalances
+          tripId={tripId}
+          members={members}
+          expenses={expenses}
+          payments={ledger.payments}
+          canEdit={canEdit}
+          onPaymentSaved={addPayment}
+        />
+      )}
+
+      {expenses.length > 0 && (
+        <ExpenseList
+          key={tripId}
+          expenses={expenses}
+          members={members}
+          categories={categories}
+          onDelete={canEdit ? handleDeleteExpense : undefined}
+        />
       )}
     </section>
   );

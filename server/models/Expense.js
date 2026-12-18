@@ -31,6 +31,7 @@ const expenseSchema = new mongoose.Schema(
     amountPaise: { type: Number, required: true, min: 1 },
     paidBy: { type: mongoose.Schema.Types.ObjectId, required: true },
     shares: { type: [shareSchema], required: true },
+    deletedAt: { type: Date, select: false },
   },
   { timestamps: true }
 );

@@ -14,7 +14,7 @@ router.get("/", async (req, res) => {
       return res.status(404).json({ message: "Trip not found." });
     }
 
-    const expenses = await Expense.find({ tripId })
+    const expenses = await Expense.find({ tripId, deletedAt: null })
       .select("amountPaise -_id")
       .lean();
 
